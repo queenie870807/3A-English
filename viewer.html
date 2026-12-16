@@ -51,12 +51,19 @@ body.answer-hidden .pane.ans{display:none}
 <script>
 (function(){
   var p=new URLSearchParams(location.search);
-  /* 只有公网 https 才用 iframe 内嵌；本地 file:// 与内置预览面板的代理 http 都降级为新窗口打开 */
-  var isLocal=(location.protocol!=='https:');
+  /* 可内嵌环境：公网 https（GitHub Pages）、本地 8300 服务、WorkBuddy 分享链接 */
+  var isShare=(location.hostname.indexOf('workbuddy.host')>-1);
+  var isLocalServer=(/^127\.0\.0\.1$|^localhost$/.test(location.hostname) && location.port==='8300');
+  var canEmbed=(location.protocol==='https:' && !isShare) || isLocalServer || isShare;
+  var isLocal=!canEmbed;
   var ROOT='file:///D:/Stella-Projects/2026-11-02-19-25-35/三年级英语资料/';
   function safe(v){ v=decodeURIComponent(v||''); return (!v||v.indexOf('..')>-1||/^[a-z]+:/i.test(v))?null:v; }
   var src=safe(p.get('src')), answer=safe(p.get('answer')), rawTitle=p.get('title');
   var c=document.getElementById('content');
+  /* WorkBuddy 分享链接：子资源需带 sharecode 才能访问 */
+  var sc=isShare?p.get('sharecode'):null;
+  function withSC(s){ if(!sc) return s; return s+(s.indexOf('?')>-1?'&':'?')+'sharecode='+encodeURIComponent(sc); }
+  if(sc){ var back=document.querySelector('.back'); if(back) back.setAttribute('href',back.getAttribute('href')+'?sharecode='+encodeURIComponent(sc)); }
   if(isLocal && src && !/\.(mp3|m4a|wav|ogg)$/i.test(src)){ document.getElementById('topnote').style.display=''; }
   if(!src){ c.innerHTML='<div class="msg">无效的文件路径</div>'; return; }
   var name=(src.split('/').pop().replace(/\.[^.]+$/,'')||'预览');
@@ -64,9 +71,9 @@ body.answer-hidden .pane.ans{display:none}
   document.getElementById('ttl').textContent=title;
   document.title=title+' · 预览';
   function isAudio(s){ var e=(s.split('.').pop()||'').toLowerCase(); return (e==='mp3'||e==='m4a'||e==='wav'||e==='ogg'); }
-  function audioHTML(s){ return '<div class="audio-wrap"><audio controls autoplay src="'+encodeURI(s)+'"></audio></div>'; }
+  function audioHTML(s){ return '<div class="audio-wrap"><audio controls autoplay src="'+encodeURI(withSC(s))+'"></audio></div>'; }
   function paneHTML(s,kind,text){
-    var inner=isAudio(s)?audioHTML(s):'<iframe src="'+encodeURI(s)+'"></iframe>';
+    var inner=isAudio(s)?audioHTML(s):'<iframe src="'+encodeURI(withSC(s))+'"></iframe>';
     return '<div class="pane '+kind+'">'+inner+(text?'<span class="label">'+text+'</span>':'')+'</div>';
   }
   if(isAudio(src)){
