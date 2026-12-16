@@ -51,11 +51,13 @@ body.answer-hidden .pane.ans{display:none}
 <script>
 (function(){
   var p=new URLSearchParams(location.search);
-  var isFile=(location.protocol==='file:');
+  /* 只有公网 https 才用 iframe 内嵌；本地 file:// 与内置预览面板的代理 http 都降级为新窗口打开 */
+  var isLocal=(location.protocol!=='https:');
+  var ROOT='file:///D:/Stella-Projects/2026-11-02-19-25-35/三年级英语资料/';
   function safe(v){ v=decodeURIComponent(v||''); return (!v||v.indexOf('..')>-1||/^[a-z]+:/i.test(v))?null:v; }
   var src=safe(p.get('src')), answer=safe(p.get('answer')), rawTitle=p.get('title');
   var c=document.getElementById('content');
-  if(isFile && src && !/\.(mp3|m4a|wav|ogg)$/i.test(src)){ document.getElementById('topnote').style.display=''; }
+  if(isLocal && src && !/\.(mp3|m4a|wav|ogg)$/i.test(src)){ document.getElementById('topnote').style.display=''; }
   if(!src){ c.innerHTML='<div class="msg">无效的文件路径</div>'; return; }
   var name=(src.split('/').pop().replace(/\.[^.]+$/,'')||'预览');
   var title=rawTitle?decodeURIComponent(rawTitle):name;
@@ -71,16 +73,16 @@ body.answer-hidden .pane.ans{display:none}
     c.innerHTML=paneHTML(src,'main','');
     return;
   }
-  /* 本地 file:// 模式：不内嵌 PDF，改成紧凑的一行一个「新窗口打开」 */
-  if(isFile){
+  /* 本地 file:// 或内置预览面板代理 http：不内嵌 PDF，改成一行一个「新窗口打开」，链接指向磁盘真实文件 */
+  if(isLocal){
     var rows='<div class="local-row"><span class="local-tag">题目</span>'
-      +'<a class="fileopen" href="'+encodeURI(src)+'" target="_blank" rel="noopener">在新窗口打开</a></div>';
+      +'<a class="fileopen" href="'+ROOT+encodeURI(src)+'" target="_blank" rel="noopener">在新窗口打开</a></div>';
     if(answer){
       rows+='<div class="local-row"><span class="local-tag">答案</span>'
-        +'<a class="fileopen" href="'+encodeURI(answer)+'" target="_blank" rel="noopener">在新窗口打开</a></div>';
+        +'<a class="fileopen" href="'+ROOT+encodeURI(answer)+'" target="_blank" rel="noopener">在新窗口打开</a></div>';
     }
     c.innerHTML='<div class="local-list">'+rows+'</div>'
-      +'<div class="filehint">本地打开无法内嵌 PDF。若要题目与答案左右并排，请用本地服务器方式访问。</div>';
+      +'<div class="filehint">当前环境无法内嵌 PDF，请点上方按钮在新窗口查看。若要题目与答案左右并排，请用在线网址访问。</div>';
     return;
   }
   var html=paneHTML(src,'main','题目');
